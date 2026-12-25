@@ -1,0 +1,159 @@
+{
+ "n": 6000,
+ "seed": 7,
+ "routing": {
+  "always_premium_usd": 22.232940000000056,
+  "routed_usd": 13.200636599999662,
+  "by_provider": {
+   "small": 4256,
+   "premium": 1744
+  }
+ },
+ "cache": {
+  "off_usd": 13.200636599999662,
+  "exact_hits": 3781,
+  "exact_usd": 5.056345400000022,
+  "norm_hits": 4399,
+  "norm_usd": 3.5292653000000103,
+  "shared_hits": 4890,
+  "shared_usd": 2.277568300000003,
+  "norm_hit_pii": 0.014705882352941176,
+  "norm_hit_plain": 0.8147735708982925
+ },
+ "total": {
+  "baseline_usd": 22.232940000000056,
+  "gateway_usd": 3.5292653000000103
+ },
+ "outage": {
+  "timeout": {
+   "no fallback, no breaker (a plain proxy)": {
+    "n": 6000,
+    "ok": 5163,
+    "failed": 837,
+    "cost_usd": 13.170758399999643,
+    "hits": 0,
+    "lat_p50": 0.42900000000000005,
+    "lat_p95": 0.527,
+    "lat_max": 0.555,
+    "wasted_s": 1674.0,
+    "breaker_skips": 0,
+    "fell_back": 0,
+    "by_provider": {
+     "small": 3419,
+     "premium": 1744
+    },
+    "hit_rate_pii": 0.0,
+    "hit_rate_plain": 0.0
+   },
+   "fallback only": {
+    "n": 6000,
+    "ok": 6000,
+    "failed": 0,
+    "cost_usd": 13.45840039999965,
+    "hits": 0,
+    "lat_p50": 0.46,
+    "lat_p95": 2.846,
+    "lat_max": 2.9572000000000003,
+    "wasted_s": 1674.0,
+    "breaker_skips": 0,
+    "fell_back": 837,
+    "by_provider": {
+     "small": 3419,
+     "premium": 1744,
+     "standard": 837
+    },
+    "hit_rate_pii": 0.0,
+    "hit_rate_plain": 0.0
+   },
+   "fallback + breaker (default)": {
+    "n": 6000,
+    "ok": 6000,
+    "failed": 0,
+    "cost_usd": 13.460676499999648,
+    "hits": 0,
+    "lat_p50": 0.46,
+    "lat_p95": 0.8536,
+    "lat_max": 2.912,
+    "wasted_s": 20.0,
+    "breaker_skips": 835,
+    "fell_back": 845,
+    "by_provider": {
+     "small": 3411,
+     "premium": 1744,
+     "standard": 845
+    },
+    "hit_rate_pii": 0.0,
+    "hit_rate_plain": 0.0
+   }
+  },
+  "error": {
+   "no fallback, no breaker (a plain proxy)": {
+    "n": 6000,
+    "ok": 5163,
+    "failed": 837,
+    "cost_usd": 13.170758399999643,
+    "hits": 0,
+    "lat_p50": 0.42900000000000005,
+    "lat_p95": 0.527,
+    "lat_max": 0.555,
+    "wasted_s": 41.84999999999976,
+    "breaker_skips": 0,
+    "fell_back": 0,
+    "by_provider": {
+     "small": 3419,
+     "premium": 1744
+    },
+    "hit_rate_pii": 0.0,
+    "hit_rate_plain": 0.0
+   },
+   "fallback only": {
+    "n": 6000,
+    "ok": 6000,
+    "failed": 0,
+    "cost_usd": 13.45840039999965,
+    "hits": 0,
+    "lat_p50": 0.46,
+    "lat_p95": 0.896,
+    "lat_max": 1.0072,
+    "wasted_s": 41.84999999999976,
+    "breaker_skips": 0,
+    "fell_back": 837,
+    "by_provider": {
+     "small": 3419,
+     "premium": 1744,
+     "standard": 837
+    },
+    "hit_rate_pii": 0.0,
+    "hit_rate_plain": 0.0
+   },
+   "fallback + breaker (default)": {
+    "n": 6000,
+    "ok": 6000,
+    "failed": 0,
+    "cost_usd": 13.460676499999648,
+    "hits": 0,
+    "lat_p50": 0.46,
+    "lat_p95": 0.8488,
+    "lat_max": 0.9620000000000001,
+    "wasted_s": 0.49999999999999994,
+    "breaker_skips": 835,
+    "fell_back": 845,
+    "by_provider": {
+     "small": 3411,
+     "premium": 1744,
+     "standard": 845
+    },
+    "hit_rate_pii": 0.0,
+    "hit_rate_plain": 0.0
+   }
+  }
+ },
+ "burst": {
+  "cap_usd": 0.0004,
+  "concurrent": 200,
+  "reserve_admitted": 9,
+  "reserve_spent_usd": 0.0002571,
+  "naive_admitted": 200,
+  "naive_spent_usd": 0.0053962
+ }
+}

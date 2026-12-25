@@ -1,0 +1,37 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Policy parses
+        run: python -m gateway check-policy
+      - name: Tests
+        run: python -W ignore -m unittest discover -s tests -t . -v
+      - name: The committed savings report is reproducible
+        run: |
+          python -m gateway report > /dev/null
+          git diff --exit-code reports/savings.md reports/savings.json
+      - name: Smoke test of the real HTTP service
+        run: |
+          python -m gateway serve --port 8099 &
+          PID=$!
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8099/healthz && break; sleep 1; done
+          CODE=$(curl -s -o /tmp/r.json -w "%{http_code}" http://127.0.0.1:8099/v1/chat/completions \
+            -H "Authorization: Bearer demo-alpha" -H "Content-Type: application/json" \
+            -d '{"model":"default","messages":[{"role":"user","content":"Cliente 12.345.678-5 pide una nota"}],"max_tokens":32}')
+          echo "status $CODE"; cat /tmp/r.json
+          BAD=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8099/v1/chat/completions \
+            -H "Authorization: Bearer wrong" -H "Content-Type: application/json" -d '{"messages":[{"role":"user","content":"x"}]}')
+          kill $PID
+          test "$CODE" = "200" && test "$BAD" = "401"

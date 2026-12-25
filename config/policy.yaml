@@ -1,0 +1,30 @@
+# Example policy. The prices are ILLUSTRATIVE (USD per million tokens) and do not match any vendor's price list.
+# Demo secrets (the policy stores only their SHA-256): demo-alpha, demo-alpha-batch, demo-beta, demo-gamma.
+# Generate a hash for a real secret with:  python -m gateway hash-key
+version: 1
+defaults:
+  route: default
+  max_tokens: 256
+  temperature: 0.0          # what the gateway assumes when the caller sends none (only cheap-to-repeat calls are cached)
+  provider_timeout_s: 2.0
+providers:
+  small:    {kind: sim, input_usd_per_mtok: 0.10, output_usd_per_mtok: 0.40,  latency_s: 0.25}
+  standard: {kind: sim, input_usd_per_mtok: 1.00, output_usd_per_mtok: 4.00,  latency_s: 0.60}
+  premium:  {kind: sim, input_usd_per_mtok: 5.00, output_usd_per_mtok: 25.00, latency_s: 1.20}
+routes:
+  default:      [small, standard, premium]     # try the cheap one first, escalate when it fails
+  reasoning:    [premium, standard]
+  premium-only: [premium]
+cache: {enabled: true, ttl_s: 900, max_entries_per_team: 2000, normalize: true, max_temperature: 0.3}
+breaker: {enabled: true, failure_threshold: 3, cooldown_s: 30}
+routing: {fallback: true}
+teams:
+  alpha: {daily_cap_usd: 5.00}
+  beta:  {daily_cap_usd: 1.00}
+  gamma: {daily_cap_usd: 0.50}
+keys:
+  - {id: alpha-app,   team: alpha, sha256: "5bff3ad2afa32f97bd6af0f4a9901aad72a21b9f711fb6d82e2648dbc18e8575",       routes: [default, reasoning, premium-only]}
+  - {id: alpha-batch, team: alpha, sha256: "977d2e6a4fccf780e20db472a4456f7b09b7ed0a1e2861c0cd968edb95ce70c4", routes: [default], daily_cap_usd: 0.50}
+  - {id: beta-app,    team: beta,  sha256: "bd8d5594aaf4c5724cf7b0890ccb59f6604028bf36873ccc0e6a1c4d5765cf0e",        routes: [default, reasoning]}
+  - {id: gamma-app,   team: gamma, sha256: "289a3ef332a514c12549c831aee12e4c2363cda29f237fb02a261d2d4f27cada",       routes: [default]}
+audit: {path: ""}              # e.g. "audit.jsonl"; empty keeps the trail in memory only
