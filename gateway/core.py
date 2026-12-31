@@ -78,7 +78,8 @@ class Gateway:
         if not isinstance(msgs, list) or not msgs or len(msgs) > 100:
             return "messages must be a list of 1..100 items", 400
         for m in msgs:
-            if not isinstance(m, dict) or m.get("role") not in ROLES or not isinstance(m.get("content"), str):
+            if (not isinstance(m, dict) or not isinstance(m.get("role"), str) or m["role"] not in ROLES
+                    or not isinstance(m.get("content"), str)):
                 return "each message needs a role (system|user|assistant) and a string content", 400
         if body.get("stream"):
             return "streaming is not supported by this gateway", 400
@@ -92,6 +93,10 @@ class Gateway:
             return f"input is longer than {p.max_input_chars} characters", 413
         if not isinstance(body.get("model", p.default_route), str):
             return "model must be a string (a route name)", 400
+        try:
+            "".join([body.get("model") or "", *(m["content"] for m in msgs)]).encode("utf-8")
+        except UnicodeEncodeError:                         # "\ud800" is valid JSON but not text anyone can send on
+            return "model and content must be valid Unicode text", 400
         return None
 
     def _audit(self, rid: str, res: GatewayResult, key=None, route=None, masked=None, tokens=(0, 0)) -> None:
@@ -152,6 +157,7 @@ class Gateway:
                 continue
             reservation = self.budget.reserve(scopes, pt_est * spec.in_nano_per_token + max_tokens * spec.out_nano_per_token)
             if reservation is None:
+                self.breakers.abandon(name)
                 blocked_by_budget = True
                 attempts.append({"provider": name, "outcome": "skipped_budget"})
                 continue
@@ -163,12 +169,19 @@ class Gateway:
                     raise ProviderError("timeout", True, p.provider_timeout_s + 1) from None
                 except ProviderError:
                     raise
+                except asyncio.CancelledError:                                 # the caller left: hold neither money nor probe
+                    self.budget.release(reservation)
+                    self.breakers.abandon(name)
+                    raise
                 except Exception:                                              # a bug in a provider is a failed attempt, not a crash
                     raise ProviderError("provider_internal_error", True, 0.0) from None
             except ProviderError as e:
                 self.budget.release(reservation)
                 elapsed += e.latency_s
-                self.breakers.failure(name)
+                if e.retryable:
+                    self.breakers.failure(name)
+                else:                                                          # the request was wrong, not the provider
+                    self.breakers.abandon(name)
                 attempts.append({"provider": name, "outcome": e.kind, "latency_s": round(e.latency_s, 3)})
                 if not e.retryable:
                     res = _err(400, "provider_rejected", f"provider '{name}' rejected the request ({e.kind})", rid,

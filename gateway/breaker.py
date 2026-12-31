@@ -39,6 +39,11 @@ class Breakers:
             return True
         return False
 
+    def abandon(self, name: str) -> None:
+        """The attempt that `allow` let through ended without saying anything about the provider's health (no budget, a
+        rejected request, a cancelled caller). Free the probe slot, or a half-open provider would stay blocked forever."""
+        self._st(name).probing = False
+
     def success(self, name: str) -> None:
         s = self._st(name)
         s.failures, s.opened_at, s.probing = 0, None, False

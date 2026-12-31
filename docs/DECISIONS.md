@@ -50,7 +50,7 @@ Temperature at or below `cache.max_temperature` (default 0.3), with a missing te
 
 ## 11. Audit: hash-chained, not signed
 
-Each line carries the SHA-256 of the previous one, so an edited, deleted or reordered line is detected (tested). It is tamper-**evident** only for someone who cannot rewrite the whole file; for evidence you must anchor the latest hash somewhere the writer cannot reach.
+Each line carries the SHA-256 of the previous one, so an edited, deleted or reordered line is detected as long as another line follows it (tested). Cutting lines off the end is **not** detected (a test documents it). A restart continues the chain of the existing file. It is tamper-**evident** only for someone who cannot rewrite the whole file; for evidence you must anchor the latest hash somewhere the writer cannot reach.
 
 ## 12. The phone pattern ignores a number glued to a hyphen
 

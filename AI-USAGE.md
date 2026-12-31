@@ -6,4 +6,4 @@ This project was built in a pair-programming session with an AI assistant (Claud
 
 **What the owner did:** chose the project (a multi-provider LLM gateway), the constraints (zero cost, offline by default, public repository) and reviewed the results.
 
-**What was and was not verified:** the 96 tests run in CI and pass. No real model, provider or network service was called; the simulated providers, prices and workload are inventions of this repository, and the savings report is an illustration of how the mechanisms behave, not a measurement of any real bill or of answer quality.
+**What was and was not verified:** the 101 tests run in CI and pass. No real model, provider or network service was called; the simulated providers, prices and workload are inventions of this repository, and the savings report is an illustration of how the mechanisms behave, not a measurement of any real bill or of answer quality.

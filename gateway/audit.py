@@ -1,4 +1,5 @@
-"""Audit trail: one JSON line per request, hash-chained so that editing or deleting a line is detectable.
+"""Audit trail: one JSON line per request, hash-chained so that editing, deleting or reordering a line
+that has a successor is detectable. Cutting lines off the END is not: compare the last hash with a copy kept elsewhere.
 
 It records WHO (key id, team), WHAT HAPPENED (route, each provider attempt and its outcome, cache hit, tokens, cost,
 how many PII values were masked and of which kind) and a request id. It never records the prompt, the answer or any
@@ -16,8 +17,17 @@ class AuditLog:
     def __init__(self, path: str = "", keep: int = 100_000):
         self.path = Path(path) if path else None
         self.records: deque[dict] = deque(maxlen=keep)
-        self._prev = "0" * 64
+        self._prev = self._resume()
         self._lock = threading.Lock()
+
+    def _resume(self) -> str:
+        """A restart continues the chain of the existing file; starting again from zeros would look like tampering."""
+        last = b""
+        if self.path and self.path.exists():
+            with open(self.path, "rb") as f:
+                for line in f:
+                    last = line
+        return hashlib.sha256(last.rstrip(b"\r\n")).hexdigest() if last else "0" * 64
 
     def write(self, record: dict) -> None:
         with self._lock:

@@ -35,7 +35,7 @@ client ── POST /v1/chat/completions (OpenAI-compatible) ──►
 | 200 simultaneous requests vs a $0.0004 cap | Check-then-add admitted all 200 and spent $0.0054 (13.5x the cap). Reserve-then-settle admitted 9 and spent $0.00026. The cost: 36% of the cap was held back as headroom |
 | The gateway's own cost | ~0.07–0.09 ms median per request in-process with the simulated provider (HTTP/ASGI layer not measured) |
 
-96 tests (policy parsing, PII, budget races, breaker, cache isolation, fallback, adapter errors, audit chain, HTTP, simulation).
+101 tests (policy parsing, PII, budget races, breaker, cache isolation, fallback, adapter errors, audit chain, HTTP, simulation).
 
 ## Bugs the tests and the simulation found in my own work
 
@@ -52,7 +52,7 @@ client ── POST /v1/chat/completions (OpenAI-compatible) ──►
 * **Masking changes the question.** A provider asked "is [RUT_1] valid?" cannot answer.
 * **No streaming** (`stream: true` is refused), tool calls or multimodal input.
 * **No rate limiting per key, no key rotation tooling, no admin API.** A stolen key can spend up to its cap.
-* **The audit chain is tamper-evident, not tamper-proof:** anyone who can rewrite the whole file can rewrite the whole chain; it needs an external anchor to be evidence.
+* **The audit chain is tamper-evident, not tamper-proof:** anyone who can rewrite the whole file can rewrite the whole chain, and lines cut off the end leave no trace; it needs an external anchor (a copy of the latest hash) to be evidence.
 * **Token counts are estimated** (~4 characters per token) for the spending reserve.
 * **One run per experiment cell**, seeded: repeatable, not a confidence interval.
 * **Not hardened for the open internet:** it binds to 127.0.0.1 and has no TLS; put it behind your own ingress.
@@ -60,12 +60,13 @@ client ── POST /v1/chat/completions (OpenAI-compatible) ──►
 ## Run it
 
 ```bash
-python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt
-.venv/Scripts/python -m unittest discover -s tests -t .        # 96 tests, ~4 s
-.venv/Scripts/python -m gateway check-policy                    # parse and summarise config/policy.yaml
-.venv/Scripts/python -m gateway serve --port 8088               # 127.0.0.1 only
-.venv/Scripts/python -m gateway report                          # regenerates reports/savings.md (~6 s)
-.venv/Scripts/python -m gateway hash-key                        # prompts for a secret; prints the SHA-256 for the policy
+python -m venv .venv && source .venv/bin/activate              # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -t .        # 101 tests, ~4 s
+python -m gateway check-policy                    # parse and summarise config/policy.yaml
+python -m gateway serve --port 8088               # 127.0.0.1 only
+python -m gateway report                          # regenerates reports/savings.md (~6 s)
+python -m gateway hash-key                        # prompts for a secret; prints the SHA-256 for the policy
 ```
 
 ```bash

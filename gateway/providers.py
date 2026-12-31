@@ -97,6 +97,8 @@ class OpenAICompatProvider:
         try:
             j = r.json()
             text = j["choices"][0]["message"]["content"]
+            if not isinstance(text, str):                  # null content: a refusal or a tool call, neither supported here
+                raise TypeError("content is not text")
             u = j["usage"]
             return ProviderResult(text, int(u["prompt_tokens"]), int(u["completion_tokens"]), latency)
         except (ValueError, KeyError, IndexError, TypeError):

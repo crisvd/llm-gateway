@@ -122,6 +122,8 @@ class Adapter(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((e.kind, e.retryable), ("bad_response", True))
         e, _ = await self.call(lambda req: httpx.Response(200, content=b"<html>"))
         self.assertEqual(e.kind, "bad_response")
+        e, _ = await self.call(lambda req: httpx.Response(200, json={**self.OK, "choices": [{"message": {"content": None}}]}))
+        self.assertEqual((e.kind, e.retryable), ("bad_response", True))
 
     def test_a_missing_api_key_refuses_to_start(self):
         pol = make_policy(lambda d: (d["providers"].update(ext={"kind": "openai", "input_usd_per_mtok": 1, "output_usd_per_mtok": 2,
@@ -159,6 +161,26 @@ class AuditChain(unittest.TestCase):
             self.assertEqual(verify_chain(edited), 3)          # the line AFTER the edited one no longer matches
             self.assertEqual(verify_chain(lines[:1] + lines[2:]), 1)
             self.assertEqual(verify_chain(lines[1:]), 0)
+
+    def test_a_restart_continues_the_chain(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "audit.jsonl"
+            for run in range(3):
+                log = AuditLog(str(path))
+                log.write({"request_id": f"{run}-ñ"})
+                log.write({"request_id": f"{run}-b"})
+            lines = path.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), 6)
+            self.assertIsNone(verify_chain(lines))
+            self.assertEqual(verify_chain(lines[:2] + lines[3:]), 2)
+
+    def test_KNOWN_LIMIT_cutting_the_end_needs_an_external_anchor(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "audit.jsonl"
+            log = AuditLog(str(path))
+            for i in range(3):
+                log.write({"request_id": str(i)})
+            self.assertIsNone(verify_chain(path.read_text(encoding="utf-8").splitlines()[:-1]))
 
     def test_records_are_written_as_one_json_object_per_line(self):
         with tempfile.TemporaryDirectory() as d:

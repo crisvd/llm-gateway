@@ -69,6 +69,44 @@ class Fallback(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((r.status, r.body["error"]["code"]), (400, "provider_rejected"))
         self.assertEqual(provs["standard"].calls, 0)
 
+    async def _half_open_small(self, **kw):
+        """small failed three times, recovered, and its cooldown is over: the next request is the probe."""
+        gw, provs, clock = make_gateway(sim={"small": {"down_windows": [(0, 1_000_010.0, "error")]}}, **kw)
+        for i in range(3):
+            await gw.handle(ALPHA, body(f"q{i}"))
+        clock.advance(40)
+        self.assertEqual(gw.breakers.state("small"), "half-open")
+        return gw, provs, clock
+
+    async def test_a_probe_without_budget_does_not_block_the_provider(self):
+        gw, _, _ = await self._half_open_small(edit=lambda d: d["teams"]["beta"].update(daily_cap_usd=0.0))
+        self.assertEqual((await gw.handle(BETA, body("no money"))).status, 429)
+        r = await gw.handle(ALPHA, body("after"))
+        self.assertEqual((r.provider, gw.breakers.state("small")), ("small", "closed"))
+
+    async def test_a_cancelled_probe_frees_the_provider_and_the_reservation(self):
+        gw, provs, _ = await self._half_open_small()
+        real, used = provs["small"].complete, gw.budget.used("team:alpha")
+        async def hang(*a, **k):
+            await asyncio.sleep(5)
+        provs["small"].complete = hang
+        with self.assertRaises(asyncio.TimeoutError):
+            await asyncio.wait_for(gw.handle(ALPHA, body("cancelled")), 0.05)
+        self.assertEqual(gw.budget.used("team:alpha"), used)
+        provs["small"].complete = real
+        self.assertEqual((await gw.handle(ALPHA, body("after"))).provider, "small")
+
+    async def test_rejected_requests_do_not_open_the_breaker(self):
+        gw, provs, _ = make_gateway()
+        real = provs["small"].complete
+        async def reject(*a, **k):
+            raise ProviderError("http_400", False, 0.01, 400)
+        provs["small"].complete = reject
+        for i in range(5):
+            self.assertEqual((await gw.handle(BETA, body(f"bad {i}"))).status, 400)
+        provs["small"].complete = real
+        self.assertEqual((await gw.handle(ALPHA, body("good"))).provider, "small")
+
     async def test_a_provider_bug_is_a_failed_attempt_not_a_crash(self):
         gw, provs, _ = make_gateway()
         async def boom(*a, **k):
@@ -325,7 +363,8 @@ class AuthAndValidation(unittest.IsolatedAsyncioTestCase):
         bad = [None, [], {}, {"messages": []}, {"messages": "hi"}, {"messages": [{"role": "root", "content": "x"}]},
                {"messages": [{"role": "user", "content": 5}]}, {"messages": [{"role": "user"}]},
                body(stream=True), body(max_tokens=0), body(max_tokens=10**6), body(max_tokens=True), body(max_tokens="9"),
-               body(temperature=5), body(temperature="hot"), body(model=7)]
+               body(temperature=5), body(temperature="hot"), body(model=7),
+               {"messages": [{"role": [], "content": "x"}]}, body("\ud800"), body(model="\ud800")]
         for b in bad:
             r = await gw.handle(ALPHA, b)
             self.assertEqual(r.status, 400, b)

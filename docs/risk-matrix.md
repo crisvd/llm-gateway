@@ -15,7 +15,7 @@ Likelihood (L) and impact (I) are my judgement, 1-5, for running this design as 
 | R9 | **Cache serves a stale or wrong answer** (TTL too long, normalisation merging different questions) | 3 | 3 | TTL, `normalize` flag, temperature gate, `no-cache` header, failures never cached | Mitigated by configuration |
 | R10 | **Breaker hides a recovered provider** (traffic stays on the expensive fallback for a cooldown) | 3 | 2 | Measured and stated in the report; `cooldown_s` is configurable | Accepted |
 | R11 | **Fallback multiplies the cost of a bad request** | 2 | 3 | Only retryable errors fall back; a 4xx from a provider stops the request | Mitigated |
-| R12 | **Audit log tampering** | 2 | 3 | Hash chain detects edits, deletions, reordering | **Partly**: whoever can rewrite the whole file can rewrite the chain; needs an external anchor |
+| R12 | **Audit log tampering** | 2 | 3 | Hash chain detects edits, deletions and reordering of any line that has a successor | **Partly**: cutting lines off the end is not detected, and whoever can rewrite the whole file can rewrite the chain; needs an external anchor |
 | R13 | **Token estimate too low** lets a request start that a real tokenizer would refuse | 3 | 2 | Worst case uses `max_tokens`; settlement uses the provider's reported usage | Accepted |
 | R14 | **Denial of service**: no per-key rate limit, in-process state | 3 | 3 | Input-size and `max_tokens` limits only | **Open** |
 | R15 | **Provider key leaks** (logs, errors, policy) | 2 | 5 | Key only from an environment variable named in the policy; test that it appears nowhere in audit, body or headers; start-up error names the variable, not a value | Mitigated |

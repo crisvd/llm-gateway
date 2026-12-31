@@ -20,7 +20,7 @@ Autentica la clave (de ella sale el equipo; las cabeceras `X-Team` se ignoran), 
 | El proveedor barato cae el 20 % de la corrida | Un proxy simple falla 14,0 %; con respaldo, 0 %; con breaker se deja de pagar el timeout de 2 s en cada solicitud (p95 de las atendidas 2,85 s -> 0,85 s) |
 | 200 solicitudes simultáneas contra un tope de $0,0004 | "Revisar y luego sumar" admitió las 200 y gastó $0,0054 (13,5 veces el tope); reservar-y-liquidar admitió 9 y gastó $0,00026 (a cambio de dejar 36 % del tope sin usar) |
 
-96 pruebas. Errores míos que encontraron las pruebas y la simulación (por ejemplo, `ORD-20261225` se enmascaraba como teléfono; mi primera medición del "caché compartido" no medía nada) están en el README en inglés.
+101 pruebas. Errores míos que encontraron las pruebas y la simulación (por ejemplo, `ORD-20261225` se enmascaraba como teléfono; mi primera medición del "caché compartido" no medía nada) están en el README en inglés.
 
 ## Lo que NO hace
 
@@ -29,10 +29,11 @@ Autentica la clave (de ella sale el equipo; las cabeceras `X-Team` se ignoran), 
 ## Uso
 
 ```bash
-python -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt
-.venv/Scripts/python -m unittest discover -s tests -t .
-.venv/Scripts/python -m gateway serve --port 8088
-.venv/Scripts/python -m gateway report
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -t .
+python -m gateway serve --port 8088
+python -m gateway report
 ```
 
 Claves de demostración (la política guarda solo sus hashes): `demo-alpha`, `demo-alpha-batch`, `demo-beta`, `demo-gamma`. Cámbialas antes de cualquier uso real.
